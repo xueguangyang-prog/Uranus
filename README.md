@@ -51,3 +51,31 @@ Do not commit either secret to GitHub.
 - Search Tasks and Leads remain intentionally minimal UI placeholders; the API is available for integration.
 - On-demand Place Details, CRM workflows, and a queue worker are not yet implemented.
 - Restrict the Google API key to Places API (New), set a Google Cloud daily quota, and configure billing alerts. Billing alerts alone do not cap spend.
+
+
+### API examples
+
+Create a task (authenticated):
+
+```bash
+curl -X POST "https://uranus.xueguang-yang.workers.dev/api/tasks" \
+  -H "Authorization: Bearer $URANUS_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"textQuery":"BMW wheel shops","regionLabel":"Taipei, Taiwan","regionCode":"TW","languageCode":"en","resultLimit":60}'
+```
+
+Run exactly one page (repeat manually while `hasNextPage` is true):
+
+```bash
+curl -X POST "https://uranus.xueguang-yang.workers.dev/api/tasks/TASK_ID/run" \
+  -H "Authorization: Bearer $URANUS_ADMIN_TOKEN"
+```
+
+List tasks:
+
+```bash
+curl "https://uranus.xueguang-yang.workers.dev/api/tasks" \
+  -H "Authorization: Bearer $URANUS_ADMIN_TOKEN"
+```
+
+`regionLabel` is appended to the text query to describe the target market; `regionCode` is Google's response-region parameter, not a strict geographic boundary. Each continuation call reuses the original query parameters and advances one page.
