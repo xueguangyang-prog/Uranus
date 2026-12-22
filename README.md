@@ -8,7 +8,7 @@ Cloudflare Workers application for manually initiated global map-based lead disc
 - D1 database: `uranus-db` (APAC primary, automatic read replication)
 - Right-side navigation: Overview, Search Tasks, Leads, Settings
 - Settings supports write-only encrypted storage for the Google Maps API key.
-- Search execution is not activated in this foundation release.
+- Manual Google Places Text Search (New) API is implemented; each `/run` call processes one page only.
 
 ## Required Worker secrets
 Set these in Cloudflare Dashboard → Workers & Pages → uranus → Settings → Variables and Secrets:
@@ -34,9 +34,20 @@ Do not commit either secret to GitHub.
 - `GET /api/settings` authenticated credential status
 - `PUT /api/settings/google-maps-api-key` save encrypted key
 - `DELETE /api/settings/google-maps-api-key` remove key
+- `GET /api/tasks` list task metadata and progress
+- `POST /api/tasks` create a manual search task (`textQuery`, optional `regionLabel`, `regionCode`, `languageCode`, `resultLimit`)
+- `POST /api/tasks/{taskId}/run` manually process exactly one page and checkpoint pagination
 
-## Next stages
-1. Google Places Text Search integration and quota guard.
-2. Manual task queue, pagination, checkpoints and retry logic.
-3. Compliant Places ID indexing and on-demand detail lookup.
-4. CRM workflows for business and consent-based consumer leads.
+## Search execution and data handling
+- Text Search (New) requests use the field mask `places.id,nextPageToken` only; no names, addresses, ratings, phone numbers or coordinates are persisted.
+- Only Place IDs are stored in `places_index` and `search_results`; Google permits indefinite storage of Place IDs.
+- Page tokens are stored temporarily for up to one hour to support manual continuation.
+- Each run call processes one page (up to 20 IDs); result limits are 1–60 per task.
+- A hard-coded safety ceiling of 100 Places requests per UTC day is enforced by D1. This is an application guard, not a replacement for Google Cloud quota limits.
+- Tasks are created but never executed automatically. A separate authenticated POST is required for every page.
+- Search results are not converted into permanent CRM records. Fetch fresh place details on demand and keep independently sourced or consent-based lead data separate.
+
+## Current implementation boundaries
+- Search Tasks and Leads remain intentionally minimal UI placeholders; the API is available for integration.
+- On-demand Place Details, CRM workflows, and a queue worker are not yet implemented.
+- Restrict the Google API key to Places API (New), set a Google Cloud daily quota, and configure billing alerts. Billing alerts alone do not cap spend.
