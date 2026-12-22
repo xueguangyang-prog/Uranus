@@ -97,7 +97,7 @@ export default {async fetch(request,env){
   if(request.method==="GET"&&u.pathname==="/api/leads/export"){
    const rows=await env.DB.prepare("SELECT l.display_name,l.lead_type,l.country_code,l.city,l.website_url,l.status,l.consent_status,l.legal_basis,l.created_at,l.updated_at,(SELECT group_concat(contact_type||':'||contact_value,' | ') FROM lead_contacts c WHERE c.lead_id=l.id AND (l.lead_type='business' OR (l.consent_status IN ('granted','not_required') AND c.permission_status IN ('granted','not_required')))) AS contacts FROM leads l ORDER BY l.created_at DESC LIMIT 10000").all();
    const cols=["客户名称","客户类型","国家代码","城市","网站","状态","同意状态","联系合法依据","联系方式","创建时间","更新时间"];
-   const val=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+   const val=v=>{let s=String(v??"");if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
    const lines=[cols.map(val).join(","),...(rows.results||[]).map(x=>[x.display_name,x.lead_type==="business"?"企业":"消费者",x.country_code,x.city,x.website_url,x.status,x.consent_status,x.legal_basis,x.contacts,x.created_at,x.updated_at].map(val).join(","))];
    return new Response("\uFEFF"+lines.join("\r\n"),{headers:{"content-type":"text/csv; charset=utf-8","content-disposition":"attachment; filename=uranus-leads.csv","cache-control":"no-store"}});
   }
