@@ -102,7 +102,7 @@ export default {async fetch(request,env){
    const day=new Date().toISOString().slice(0,10),quota=await env.DB.prepare("INSERT INTO api_usage_daily(day_utc,request_count) VALUES(?,1) ON CONFLICT(day_utc) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<100 RETURNING request_count").bind(day).first();
    if(!quota)return reply({error:"已达到每日 100 次 Places API 安全上限"},429);
    const key=await decrypt(keyRow,env),lang=(u.searchParams.get("languageCode")||"zh-TW").slice(0,20);
-   const response=await fetch("https://places.googleapis.com/v1/places/"+encodeURIComponent(placeId)+"?languageCode="+encodeURIComponent(lang),{headers:{"X-Goog-Api-Key":key,"X-Goog-FieldMask":"id,displayName,formattedAddress,googleMapsUri,googleMapsUri,primaryType"},signal:AbortSignal.timeout(12000)});
+   const response=await fetch("https://places.googleapis.com/v1/places/"+encodeURIComponent(placeId)+"?languageCode="+encodeURIComponent(lang),{headers:{"X-Goog-Api-Key":key,"X-Goog-FieldMask":"id,displayName,formattedAddress,googleMapsUri,primaryType"},signal:AbortSignal.timeout(12000)});
    const data=await response.json();if(!response.ok)return reply({error:data?.error?.message||"Google Places 详情请求失败"},502);
    return reply({place:{id:data.id,displayName:data.displayName?.text||"",formattedAddress:data.formattedAddress||"",googleMapsUri:data.googleMapsUri||"",googleMapsUri:data.googleMapsUri||"",primaryType:data.primaryType||""},attribution:"Google Maps",dailyRequestsUsed:Number(quota.request_count)});
   }
